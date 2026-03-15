@@ -1,0 +1,390 @@
+<html>
+<body>
+
+<script>
+let TalkingTo = ""
+let random = 0
+let Taxes = 0
+let BobHasPaid = false
+let IsBobsCousin = false
+let BobsHouseOpen = false
+let GotTaxBonus = false
+let HasHeardBobIntro = false
+let FruitID = "r"
+let difficulty = 'normal'
+let Bank = 0
+let BankOpen = false
+</script>
+<script>
+function speak(text) {
+speechSynthesis.cancel();
+let utterance = new SpeechSynthesisUtterance(text);
+utterance.rate = 1.2;
+utterance.pitch = 1.8;
+speechSynthesis.speak(utterance);
+} 
+</script>
+<script>
+function Touching(a, b, distance) {
+let p1 = a.getAttribute('position');
+let p2 = b.getAttribute('position');
+let dx = p1.x - p2.x;
+let dy = p1.y - p2.y;
+let dz = p1.z - p2.z;
+return Math.sqrt(dx*dx + dy*dy + dz*dz) < distance;
+}
+</script>
+
+<p id="dialouge" style="position: absolute; z-index: 99; top: 100; left: 50; color: black">
+Nothing has been said yet...
+</p>
+
+<p id="tax" style="position: absolute; z-index: 99; top: 0; left: 50; color: black">
+Taxes Collected: 0
+</p>
+
+<p id="BankText" style="position:absolute; z-index: 99; top: 50; left: 50; color: black">
+Bank account balance: 0
+</p>
+<script>
+function say(stuff) {
+let t = document.getElementById('dialouge');
+t.innerHTML = TalkingTo + ' says:<br>' + stuff
+}
+</script>
+<script>
+function Tax(amount) {
+Taxes += amount;
+document.getElementById('tax').innerText = 'Taxes Collected:  ' + Taxes
+}
+</script>
+<script>
+function Deposit() {
+let deposit = Taxes;
+Bank += deposit;
+document.getElementById('BankText').innerText='Bank account balace: ' + Bank
+Tax(-deposit)
+}
+</script>
+<script>
+function withdraw() {
+Tax(Bank);
+Bank = 0
+document.getElementById('BankText').innerText='Bank account balace: ' + Bank
+}
+</script>
+<script>
+function AddPlant(id, x, y, z, model, size) {
+let p = document.createElement('a-entity');
+p.setAttribute('id', id)
+p.setAttribute('position', x + ' ' + y + ' ' + z);
+p.setAttribute('rotation', '0 0 0');
+p.setAttribute('gltf-model', model);
+p.setAttribute('scale', size + ' ' + size + ' ' + size)
+let scene = document.querySelector('a-scene');
+scene.appendChild(p);
+}
+</script>
+
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js">
+</script>
+<script src="https://cdn.jsdelivr.net/gh/n5ro/aframe-physics-system@v4.0.1/dist/aframe-physics-system.min.js">
+</script>
+<a-scene physics="gravity: -9.8">
+
+<a-entity camera position="0 1.6 5" rotation="0 -45 0" look-controls="pointerLockEnabled:true" wasd-controls>
+</a-entity>
+
+<a-entity light="type: ambient; color: #ffffff; intensity: 0.5">
+</a-entity>
+
+<a-entity id='Bob' scale="1 1 1" rotation="0 0 0" position="5 0 5" gltf-model="bob.gltf" onclick="
+TalkingTo = 'Bob'
+say('Hello! I am Bob! And who are you?<br>y-A member of the IRS<br>n-My long lost cousin')
+if (HasHeardBobIntro) {
+speak('Hello again!')
+} else {
+speak('Hello! I am Bob! And who are you?')
+HasHeardBobIntro = true
+}
+">
+</a-entity>
+
+<a-entity cursor="rayOrigin: mouse">
+</a-entity>
+
+<a-sky color="#87CEEB">
+</a-sky>
+
+<a-entity id="BobsHouse" position="5 0 10" gltf-model="house.gltf"  scale="3 3 3" onclick="
+if (!BobsHouseOpen) {
+let B = document.getElementById('BobsHouse');
+B.setAttribute('gltf-model', 'open_house.gltf')
+BobsHouseOpen = true
+} else {
+let B = document.getElementById('BobsHouse');
+B.setAttribute('gltf-model', 'house.gltf')
+BobsHouseOpen = false
+}
+">
+</a-entity>
+
+<a-entity id="Bank" position="40 0 30" gltf-model="Bank.gltf" scale="3 3 3" onclick="
+if (!BankOpen) {
+let bank = document.getElementById('Bank');
+bank.setAttribute('gltf-model', 'Open_bank.gltf')
+BankOpen = true
+} else {
+let bank = document.getElementById('Bank');
+bank.setAttribute('gltf-model', 'Bank.gltf')
+BankOpen = false
+}
+">
+</a-entity>"
+
+<a-plane rotation="-90 0 0" width="100" height="100" color="#68AD51">
+</a-plane>
+
+</a-scene>
+
+<img id='crosshair' src='crosshair.png' style="position:absolute;
+top:50%;
+left:50%;
+transform: translate(-50%, -50%);
+width:50px;
+height:50px;
+pointer-events:none
+">
+<script>
+document.addEventListener('keydown', function (e) {
+if (e.key === "b") {
+let cam = document.querySelector('[camera]');
+let camPos = cam.getAttribute('position');
+let box = document.createElement('a-entity');
+let random = Math.floor(Math.random() * 2) + 1;
+if (random === 2) {
+box.setAttribute('gltf-model', 'orange.gltf');
+} else {
+box.setAttribute('gltf-model', 'apple.gltf')
+}
+box.setAttribute('id', 'fruit' + FruitID + 'r')
+FruitID = FruitID + 'r'
+box.setAttribute('scale', '1 1 1');
+let gridsize = 1;
+box.setAttribute('position', `
+${Math.round(camPos.x / gridsize) * gridsize} 
+${Math.round(camPos.y / gridsize) * gridsize} 
+${Math.round((camPos.z - 2) / gridsize) * gridsize}`
+);
+box.setAttribute('rotation', '0 0 0');
+let scene = document.querySelector('a-scene');
+box.onclick = function() {
+let o = this;
+let speed = 0.5;
+let movement = setInterval(function() {
+let pos = o.getAttribute('position');
+pos.z -= speed;
+o.setAttribute('position', pos);
+}, 16);
+};
+scene.appendChild(box)
+}
+})
+</script>
+<script>
+document.addEventListener('keydown', function (e) {
+if (e.key === "y") {
+if (TalkingTo === 'Bob') {
+if (!BobHasPaid) {
+random = Math.floor(Math.random() * 2) + 1;
+if (random === 1) {
+say('Alright, here are my taxes!');
+speak('alright, here are my taxes!')
+BobHasPaid = true;
+TalkingTo = ""
+let t = Math.floor(Math.random() * 50) + 1;
+Tax(t)
+} else {
+say('No. I do not want to pay my taxes. And you cannot make me.')
+speak('No. I do not want to pay my taxes. And you cannot make me.')
+TalkingTo = ""
+}
+} else {
+if (!IsBobsCousin) {
+let decider = Math.floor(Math.random() * 2) + 1;
+if (decider === 1) {
+say('Oh god taxes really have gotten expensive.')
+speak('Oh god taxes really have gotten expensive.')
+let amount = Math.floor(Math.random() * 100) + 1;
+Tax(amount)
+} else {
+say('No...<br>I just paid my taxes.<br>Is it already time to pay them again?!<br>I dont care.')
+speak('No... I just paid my taxes. Is it already time to pay them again?! I dont care.')
+}
+} else {
+if (!GotTaxBonus) {
+say('Wait...<br>My cousin...<br>You work for the IRS?! I am so proud!<br> Heres a tax bonus.')
+speak('Wait... my cousin... works for the I R S? I am so proud. here is a tax bonus.')
+GotTaxBonus = true
+Tax(100)
+} else {
+let decider = Math.floor(Math.random() * 2) + 1;
+if (decider === 1) {
+say('I already gave you a bonus last time... <br>This time I am only going to give you the amount I need to pay.')
+speak('I already gave you a bonus last time... This time I am only going to give you the amount I need to pay.')
+let amount = Math.floor(Math.random() * 100) + 1;
+Tax(amount)
+} else {
+say('You are my cousin right?<br>Surely you can let my taxes go this one time...')
+speak('You are my cousin right? Surely you can let my taxes go this one time...')
+}
+}
+}
+}
+}
+}
+})
+</script>
+
+<script>
+document.addEventListener('keydown', function (e) {
+if (e.key === "n") {
+if (TalkingTo === 'Bob') {
+say('Your back!<br>My long lost cousin,<br>Joe Bartholomew Fitzgerald Higglebottom the 4th is back!')
+speak('Your back! My long lost cousin,Joe Bartholomew Fitzgerald Higglebottom the 4th is back!')
+TalkingTo = ""
+IsBobsCousin = true
+}
+}
+})
+</script>
+<script>
+AddPlant('Tree1', 8, 0, 14, 'Tree.gltf', 3)
+AddPlant('Tree2', 22, 0, -4, 'Tree.gltf', 3)
+AddPlant('Tree3', 37, 0, 28, 'Tree.gltf', 3)
+AddPlant('Tree4', 49, 0, -44, 'Tree.gltf', 3)
+AddPlant('Tree5', -45, 0, 12, 'Tree.gltf', 3)
+AddPlant('Tree6', -23, 0, 32, 'Tree.gltf', 3)
+AddPlant('Tree7', -42, 0, 34, 'Tree.gltf', 3)
+AddPlant('Rock1', -22, 0, 21, 'rock.gltf', 0.5)
+AddPlant('Rock2', 42, 0, 36, 'rock.gltf', 0.5)
+AddPlant('Rock3', 33, 0, -4, 'rock.gltf', 0.5)
+AddPlant('Rock4', 21, 0, 18, 'rock.gltf', 0.5)
+</script>
+<script>
+setInterval(function() {
+let player = document.querySelector("[camera]");
+let objects = document.querySelectorAll("[id]");
+objects.forEach(function(obj) {
+if (obj.id?.startsWith("Rock")) {
+if (Touching(player, obj, 2)) {
+let pos = player.getAttribute("position");
+pos.z += 3;
+player.setAttribute("position", pos);
+if (Taxes === 0) {
+say('You tripped on a rock!')
+} else {
+let dropped = Math.floor(Math.random() * Taxes);
+Tax(-dropped)
+say('You tripped on a rock and dropped some money...')
+}
+}
+}
+});
+}, 100);
+</script>
+
+<script>
+setInterval(function() {
+let objects = document.querySelectorAll("[id]");
+let bh = document.getElementById("BobsHouse");
+objects.forEach(function(obj) {
+if (obj.id?.startsWith("fruit")) {
+if (Touching(bh, obj, 3)) {
+say("You vandalised Bobs house!");
+if (HasHeardBobIntro) {
+if (IsBobsCousin) {
+speak('how dare you. my own cousin vandalising my house? im filing a lawsuit.');
+say('Bob filed a lawsuit against you, leaving you with nothing.')
+Tax(-Taxes)
+} else {
+speak('Wait... arent you the guy i just met? Why are you vandalising my house?!')
+}
+} else {
+speak('Who are you and why are you vandalising my house! please leave before i call the cops!')
+}
+obj.remove();
+}
+}
+});
+}, 100);
+</script>
+<script>
+document.addEventListener('keydown', function (e) {
+if (e.key === "r") {
+TalkingTo='game'
+say('Select your difficulty:<br>t-normal<br>e-"Easy" mode')
+}
+})
+document.addEventListener('keydown', function (e) {
+if (TalkingTo === 'game' && e.key === "t") {
+say('You chose normal mode! Enjoy!')
+difficulty = 'normal'
+TalkingTo = ""
+}
+})
+document.addEventListener('keydown', function (e) {
+if (TalkingTo === 'game' && e.key === "e") {
+say('you chose easy mode! Have fun...')
+difficulty = 'easy'
+TalkingTo = ""
+}
+})
+document.addEventListener('keydown', function (e) {
+if (TalkingTo === 'Bank' && e.key === "o") {
+say('You have deposited your money in the bank!')
+Deposit()
+TalkingTo = ""
+}
+})
+document.addEventListener('keydown', function (e) {
+if (TalkingTo === 'Bank' && e.key === "h") {
+say('Your money has been returned')
+withdraw()
+TalkingTo = ""
+}
+})
+document.addEventListener('keydown', function (e) {
+if (TalkingTo === 'Bank' && e.key === "g") {
+say('Ok...')
+say('nothing has been said...')
+TalkingTo = ""
+}
+})
+</script>
+<script>
+setInterval (function() {
+let bank = document.getElementById('Bank');
+let player = document.querySelector("[camera]")
+if (Touching(bank, player, 3)) {
+let pos = player.getAttribute("position");
+pos.z -= 5;
+TalkingTo = 'Bank'
+say('Welcome to the bank where you can deposit you money!<br>We cannot garuntee that we will not steal it.<br>g-nevermind<br>o-Deposit my money<br>h-give me my money back!')
+}
+}, 100)
+</script>
+<script src="Save.js">
+</script>
+<script src="Load.js">
+</script>
+<script>
+setInterval(function() {
+saveGame()
+}, 2500)
+</script>
+<script>
+loadGame()
+</script>
+</body>
+</html>
